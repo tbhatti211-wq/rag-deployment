@@ -79,7 +79,7 @@ docker run -d -p 8000:8000 --name rag-api \
 | `/topics`| GET    | List available topics                        |
 
 4. Run the Flask API:
-```
+```http://18.212.151.215:8000
 export FLASK_APP=app.py
 flask run --host=0.0.0.0 --port=8000
 ```

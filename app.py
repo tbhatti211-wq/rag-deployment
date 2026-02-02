@@ -16,7 +16,7 @@ from src.rag import get_embeddings, get_llm, is_technical_question
 from src.general_responses import get_general_response
 from langchain_community.vectorstores import FAISS
 from langchain_core.documents import Document
-from src.utils import sanitize_text, chunk_documents
+from src.utils import sanitize_text, chunk_documents, get_env
 from langchain_community.document_loaders import PyPDFLoader, TextLoader
 from langchain_community.document_loaders.unstructured import UnstructuredFileLoader
 
@@ -148,8 +148,21 @@ def ask_question():
                         "preview": doc.page_content[:100].replace('\n', ' ')
                     })
         else:
-            # Use general response handler for non-technical questions
-            answer = get_general_response(question)
+            # Use ChatGPT for general questions (not technical)
+            if llm is None:
+                # Local mode - use predefined responses
+                answer = get_general_response(question)
+            else:
+                # Use ChatGPT with higher temperature for creative answers
+                from langchain_openai import ChatOpenAI
+                from langchain.prompts import PromptTemplate
+                from langchain.chains import LLMChain
+                
+                # Use higher temperature (0.7) for general questions for varied responses
+                creative_llm = ChatOpenAI(model="gpt-4o-mini", temperature=0.7, api_key=get_env("OPENAI_API_KEY"))
+                prompt = PromptTemplate.from_template("Answer this question concisely: {question}")
+                chain = LLMChain(llm=creative_llm, prompt=prompt)
+                answer = chain.run(question=question)
             sources = []
 
         return jsonify({
